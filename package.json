@@ -1,0 +1,16 @@
+{
+	"name": "cf-worker-proxy",
+	"version": "1.0.0",
+	"scripts": {
+		"dev": "wrangler dev",
+		"build": "wrangler build",
+		"deploy": "wrangler deploy",
+		"types": "wrangler types && tsc",
+		"preview": "wrangler dev ./dist/index.js --no-bundle"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"typescript": "^7.0.2",
+		"wrangler": "^4.173.1"
+	}
+}
