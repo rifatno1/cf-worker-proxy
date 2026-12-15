@@ -1,6 +1,6 @@
-function getTargetUrl(url: string): URL | null {
+function getTargetUrl(mainRequestUrl: URL): URL | null {
 	try {
-		const { origin } = new URL(url)
+		const { origin, href: url } = mainRequestUrl
 		const target = new URL(url.slice(origin.length + 1))
 		if (target.origin === origin) return null
 		if (target.protocol !== 'http:' && target.protocol !== 'https:') return null
@@ -10,25 +10,87 @@ function getTargetUrl(url: string): URL | null {
 	}
 }
 
+function corsOptionsResponse(headers: Headers): Response {
+	const origin = headers.get('Origin') ?? '*'
+	const responseHeaders = new Headers({
+		'Access-Control-Allow-Origin': origin,
+		'Access-Control-Allow-Methods':
+			'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
+		'Access-Control-Allow-Headers':
+			headers.get('Access-Control-Request-Headers') ?? '*',
+		'Access-Control-Max-Age': '86400'
+	})
+	if (origin !== '*') {
+		responseHeaders.set('Access-Control-Allow-Credentials', 'true')
+		responseHeaders.set('Vary', 'Origin')
+	}
+
+	return new Response(null, {
+		status: 204,
+		headers: responseHeaders
+	})
+}
+
+function setCorsHeaders(
+	mainRequestHeaders: Headers,
+	mainResponseHeaders: Headers
+): void {
+	const origin = mainRequestHeaders.get('Origin') ?? '*'
+	mainResponseHeaders.set('Access-Control-Allow-Origin', origin)
+	if (origin !== '*') {
+		mainResponseHeaders.set('Access-Control-Allow-Credentials', 'true')
+		mainResponseHeaders.append('Vary', 'Origin')
+	}
+	if (mainRequestHeaders.get('X-Expose-Headers')) {
+		mainResponseHeaders.set(
+			'Access-Control-Expose-Headers',
+			mainRequestHeaders.get('X-Expose-Headers')!
+		)
+		mainResponseHeaders.append('Vary', 'X-Expose-Headers')
+	}
+}
+
+function handleRedirectHeader(
+	mainResponse: Response,
+	mainRequestOrigin: string,
+	targetURL: URL
+): void {
+	const redirectLocation = mainResponse.headers.get('location')
+	if (redirectLocation) {
+		const absoluteRedirectLocation = new URL(
+			redirectLocation,
+			targetURL
+		).toString()
+		mainResponse.headers.set(
+			'location',
+			`${mainRequestOrigin}/${absoluteRedirectLocation}`
+		)
+	}
+}
+
 export default {
-	async fetch(req: Request): Promise<Response> {
-		const targetUrl = getTargetUrl(req.url)
+	async fetch(mainRequest: Request): Promise<Response> {
+		if (mainRequest.method === 'OPTIONS')
+			return corsOptionsResponse(mainRequest.headers)
+
+		const mainRequestUrl = new URL(mainRequest.url)
+		const targetUrl = getTargetUrl(mainRequestUrl)
 		if (!targetUrl) {
-			return new Response(`Invalid URL: ${req.url}`, { status: 400 })
+			return new Response(`Invalid URL: ${mainRequest.url}`, { status: 400 })
 		}
 
 		try {
-			const upstreamRequest = new Request(targetUrl, req)
-			const upstreamResponse = await fetch(upstreamRequest)
+			const proxyRequest = new Request(targetUrl, mainRequest)
+			proxyRequest.headers.delete('Origin')
+			proxyRequest.headers.delete('X-Expose-Headers')
+			const proxyResponse = await fetch(proxyRequest)
 
-			const response = new Response(upstreamResponse.body, upstreamResponse)
-			const location = response.headers.get('location')
-			if (location) {
-				const next = new URL(location, targetUrl).href // make location absolute
-				response.headers.set('location', `${new URL(req.url).origin}/${next}`)
-			}
+			const mainResponse = new Response(proxyResponse.body, proxyResponse)
 
-			return response
+			setCorsHeaders(mainRequest.headers, mainResponse.headers)
+			handleRedirectHeader(mainResponse, mainRequestUrl.origin, targetUrl)
+
+			return mainResponse
 		} catch (error) {
 			console.error(error)
 			return new Response('Upstream request failed', { status: 502 })
