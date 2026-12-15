@@ -21,6 +21,10 @@
 		"allowUnusedLabels": false
 	},
 	// also used by eslint.config.ts
-	"include": ["./src/**/*.ts", "./eslint.config.ts", "./worker-configuration.d.ts"],
+	"include": [
+		"./src/**/*.ts",
+		"./eslint.config.ts",
+		"./worker-configuration.d.ts"
+	],
 	"exclude": []
 }
