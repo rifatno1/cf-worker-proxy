@@ -1,4 +1,9 @@
-export function sendCorsOptionsResponse(headers: Headers): Response {
+/**
+ * Creates a CORS preflight response with appropriate headers.
+ * @param headers The headers from the incoming request.
+ * @returns A Response object with CORS headers set for preflight requests.
+ */
+export function corsOptionsResponse(headers: Headers): Response {
 	const origin = headers.get('Origin') ?? '*'
 	const responseHeaders = new Headers({
 		'Access-Control-Allow-Origin': origin,

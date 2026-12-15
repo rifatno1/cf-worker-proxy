@@ -1,3 +1,8 @@
+/**
+ * Sets the appropriate CORS headers on the response based on the request.
+ * @param mainRequestHeaders The headers from the incoming request.
+ * @param mainResponseHeaders The headers of the outgoing response. It will be modified to include the necessary CORS headers.
+ */
 export function setCorsHeaders(
 	mainRequestHeaders: Headers,
 	mainResponseHeaders: Headers

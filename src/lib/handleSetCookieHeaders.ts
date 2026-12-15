@@ -38,6 +38,11 @@ function rewriteCookie(cookie: string, targetUrl: URL): string {
 	].join('; ')
 }
 
+/**
+ * Rewrites the 'set-cookie' headers in the response to ensure they are scoped to the proxy's origin.
+ * @param mainResponse The response object containing the cookies.
+ * @param targetUrl The URL of the target server.
+ */
 export function handleSetCookieHeaders(
 	mainResponse: Response,
 	targetUrl: URL

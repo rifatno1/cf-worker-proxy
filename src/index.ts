@@ -4,12 +4,12 @@ import { fixProxyRequestHeaders } from './lib/fixProxyRequestHeaders'
 import { handleErrorResponse } from './lib/handleErrorResponse'
 import { setCorsHeaders } from './lib/setCorsHeaders'
 import { handleRedirectHeader } from './lib/handleRedirectHeader'
-import { sendCorsOptionsResponse } from './lib/sendCorsOptionsResponse'
+import { corsOptionsResponse } from './lib/corsOptionsResponse'
 
 export default {
 	async fetch(mainRequest: Request): Promise<Response> {
 		if (mainRequest.method === 'OPTIONS') {
-			return sendCorsOptionsResponse(mainRequest.headers)
+			return corsOptionsResponse(mainRequest.headers)
 		}
 
 		const mainRequestUrl = new URL(mainRequest.url)
