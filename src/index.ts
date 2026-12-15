@@ -1,8 +1,13 @@
-function getTargetUrl(mainRequestUrl: URL): URL | null {
+/**
+ * Gets the target URL from the main request URL.
+ * @returns The target URL, or null if the URL is invalid, or false if the URL points to the same origin.
+ */
+
+function getTargetUrl(mainRequestUrl: URL): URL | null | false {
 	try {
 		const { origin, href: url } = mainRequestUrl
 		const target = new URL(url.slice(origin.length + 1))
-		if (target.origin === origin) return null
+		if (target.origin === origin) return false
 		if (target.protocol !== 'http:' && target.protocol !== 'https:') return null
 		return target
 	} catch {
@@ -76,7 +81,16 @@ export default {
 		const mainRequestUrl = new URL(mainRequest.url)
 		const targetUrl = getTargetUrl(mainRequestUrl)
 		if (!targetUrl) {
-			return new Response(`Invalid URL: ${mainRequest.url}`, { status: 400 })
+			const mainResponse = new Response(
+				targetUrl === false
+					? `Can't proxy myself. URL: ${mainRequest.url}`
+					: `Invalid URL: ${mainRequest.url}`,
+				{
+					status: 400
+				}
+			)
+			setCorsHeaders(mainRequest.headers, mainResponse.headers)
+			return mainResponse
 		}
 
 		try {
@@ -93,7 +107,9 @@ export default {
 			return mainResponse
 		} catch (error) {
 			console.error(error)
-			return new Response('Upstream request failed', { status: 502 })
+			const mainResponse = new Response('Proxy request failed', { status: 502 })
+			setCorsHeaders(mainRequest.headers, mainResponse.headers)
+			return mainResponse
 		}
 	}
 } satisfies ExportedHandler<Env>
