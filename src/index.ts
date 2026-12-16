@@ -5,6 +5,7 @@ import { handleErrorResponse } from './lib/handleErrorResponse'
 import { setCorsHeaders } from './lib/setCorsHeaders'
 import { handleRedirectHeader } from './lib/handleRedirectHeader'
 import { corsOptionsResponse } from './lib/corsOptionsResponse'
+import { homeText } from './lib/homeText'
 
 export default {
 	async fetch(mainRequest: Request): Promise<Response> {
@@ -13,13 +14,13 @@ export default {
 		}
 
 		const mainRequestUrl = new URL(mainRequest.url)
+		if (mainRequestUrl.pathname === '/') {
+			return new Response(homeText(mainRequestUrl.origin))
+		}
+
 		const targetUrl = getTargetUrl(mainRequestUrl)
-		if (!targetUrl) {
-			const errorMessage =
-				targetUrl === false
-					? `Can't proxy myself. URL: ${mainRequest.url}`
-					: `Invalid URL: ${mainRequest.url}`
-			return handleErrorResponse(mainRequest.headers, errorMessage, {
+		if (targetUrl instanceof Error) {
+			return handleErrorResponse(mainRequest.headers, targetUrl.message, {
 				status: 400
 			})
 		}
